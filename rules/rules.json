@@ -1,0 +1,428 @@
+{
+  "version": "0.1.0",
+  "stages": {
+    "impersonation": {
+      "en": "Fake authority",
+      "hi": "नकली अधिकारी"
+    },
+    "accusation": {
+      "en": "False accusation",
+      "hi": "झूठा आरोप"
+    },
+    "isolation": {
+      "en": "Isolation / control",
+      "hi": "अकेला करना / नियंत्रण"
+    },
+    "extraction": {
+      "en": "Money / data demand",
+      "hi": "पैसे / जानकारी की माँग"
+    },
+    "threat": {
+      "en": "Threat & urgency",
+      "hi": "धमकी और जल्दबाज़ी"
+    },
+    "awareness": {
+      "en": "Scam awareness talk",
+      "hi": "जागरूकता चर्चा"
+    }
+  },
+  "scoring": {
+    "script_stages": [
+      "impersonation",
+      "accusation",
+      "isolation",
+      "extraction"
+    ],
+    "stage_cap": {
+      "impersonation": 2.5,
+      "accusation": 3.0,
+      "isolation": 5.0,
+      "extraction": 4.5,
+      "threat": 2.0
+    },
+    "combo_bonus": {
+      "2": 1.0,
+      "3": 2.5,
+      "4": 4.0
+    },
+    "isolation_extraction_bonus": 2.5,
+    "multi_hard_bonus": 1.5,
+    "multi_hard_min": 2,
+    "awareness_floor_per_hard": 2.0,
+    "curve_k": 8.5,
+    "levels": {
+      "caution": 25,
+      "high": 50,
+      "critical": 75
+    }
+  },
+  "advice": {
+    "safe": {
+      "en": "No scam pattern detected so far.",
+      "hi": "अभी तक कोई धोखाधड़ी का संकेत नहीं मिला।"
+    },
+    "caution": {
+      "en": "Be careful. Do not share OTP, bank details or Aadhaar. Verify the caller by calling the official number yourself.",
+      "hi": "सावधान रहें। ओटीपी, बैंक या आधार की जानकारी न दें। आधिकारिक नंबर पर खुद कॉल करके पुष्टि करें।"
+    },
+    "high": {
+      "en": "This looks like a 'digital arrest' scam. Real police / CBI never investigate on video calls or ask you to keep it secret. Hang up and talk to your family.",
+      "hi": "यह 'डिजिटल अरेस्ट' धोखाधड़ी जैसा लग रहा है। असली पुलिस या सीबीआई वीडियो कॉल पर जाँच नहीं करती और राज़ रखने को नहीं कहती। कॉल काटें और परिवार से बात करें।"
+    },
+    "critical": {
+      "en": "STOP. This is a digital arrest scam. There is no such thing as 'digital arrest' in Indian law. Do NOT transfer any money. Hang up now and call 1930 or report at cybercrime.gov.in.",
+      "hi": "रुकिए! यह डिजिटल अरेस्ट धोखाधड़ी है। भारतीय कानून में 'डिजिटल अरेस्ट' जैसा कुछ नहीं होता। कोई पैसा ट्रांसफर न करें। तुरंत कॉल काटें और 1930 पर कॉल करें या cybercrime.gov.in पर शिकायत करें।"
+    }
+  },
+  "signals": [
+    {
+      "id": "agency_cbi_ed",
+      "stage": "impersonation",
+      "weight": 2.0,
+      "hard": false,
+      "description": "Claims to be CBI / ED / NCB / NIA / Income Tax officer",
+      "latin": [
+        "\\b(?:cbi|c\\.b\\.i|central bureau of investigation)\\b",
+        "\\b(?:enforcement directorate|\\bed\\b officer|ed (?:department|office))",
+        "\\b(?:ncb|narcotics(?: control)? bureau|narcotics department)\\b",
+        "\\bnia\\b",
+        "\\bincome tax (?:department|officer|raid)\\b"
+      ],
+      "devanagari": [
+        "सीबीआई",
+        "सी बी आई",
+        "प्रवर्तन निदेशालय",
+        "ईडी",
+        "नारकोटिक्स",
+        "एनसीबी",
+        "इनकम टैक्स"
+      ]
+    },
+    {
+      "id": "agency_police_cyber",
+      "stage": "impersonation",
+      "weight": 1.5,
+      "hard": false,
+      "description": "Claims to be police / cyber crime cell / crime branch",
+      "latin": [
+        "\\b(?:mumbai|delhi|lucknow|bangalore|bengaluru|hyderabad|kolkata|andheri)?\\s*(?:police|crime branch)\\s*(?:station|department|headquarters|se|hq|officer)\\b",
+        "\\bcyber ?(?:crime|cell)\\b",
+        "\\bcrime branch\\b",
+        "\\b(?:inspector|sub[- ]inspector|dcp|sp|ips officer|constable)\\s+\\w+"
+      ],
+      "devanagari": [
+        "पुलिस स्टेशन",
+        "क्राइम ब्रांच",
+        "साइबर क्राइम",
+        "साइबर सेल",
+        "इंस्पेक्टर",
+        "थाने से"
+      ]
+    },
+    {
+      "id": "agency_telecom_rbi",
+      "stage": "impersonation",
+      "weight": 1.5,
+      "hard": false,
+      "description": "Claims to be TRAI / DoT / RBI / Supreme Court / customs",
+      "latin": [
+        "\\b(?:trai|telecom regulatory|department of telecom(?:munication)?s?|\\bdot\\b department)\\b",
+        "\\b(?:rbi|reserve bank)\\s*(?:officer|department|se|guidelines|account|ke)\\b",
+        "\\b(?:supreme court|high court)\\s*(?:order|notice|judge|se)\\b",
+        "\\bcustoms?\\s*(?:department|officer|office|se)\\b"
+      ],
+      "devanagari": [
+        "ट्राई",
+        "दूरसंचार विभाग",
+        "आरबीआई",
+        "रिज़र्व बैंक",
+        "रिजर्व बैंक",
+        "सुप्रीम कोर्ट",
+        "कस्टम"
+      ]
+    },
+    {
+      "id": "courier_sim_block",
+      "stage": "impersonation",
+      "weight": 1.2,
+      "hard": false,
+      "description": "Courier (FedEx/DHL) or 'your SIM will be blocked' opener",
+      "latin": [
+        "\\b(?:fedex|fed ex|dhl|blue ?dart|courier)\\b.*\\b(?:parcel|package|shipment)\\b",
+        "\\b(?:parcel|package|shipment)\\b.*\\b(?:fedex|fed ex|dhl|blue ?dart)\\b",
+        "\\b(?:sim|number|mobile)\\s*(?:card\\s*)?(?:will be|wil be|ho jayega|ho jaayega|hoga)\\s*(?:blocked|block|band|deactivated|disconnected)",
+        "\\b(?:sim|number)\\s*(?:2|two|do)\\s*(?:hours?|ghante)\\s*(?:me|mein|in)\\b"
+      ],
+      "devanagari": [
+        "फेडेक्स",
+        "कूरियर",
+        "कुरियर",
+        "सिम बंद",
+        "नंबर बंद हो जाएगा",
+        "सिम ब्लॉक"
+      ]
+    },
+    {
+      "id": "parcel_contraband",
+      "stage": "accusation",
+      "weight": 2.0,
+      "hard": false,
+      "description": "Parcel in your name with drugs / MDMA / fake passports",
+      "latin": [
+        "\\b(?:drugs?|mdma|narcotics?|ganja|cocaine|heroin|fake passports?|illegal items?)\\b",
+        "\\bparcel\\b.*\\b(?:your name|aapke naam|apke naam|seized|illegal)\\b",
+        "\\b(?:aapke|apke|your)\\s*naam\\s*(?:se|pe|par)\\s*(?:ek\\s*)?parcel\\b"
+      ],
+      "devanagari": [
+        "ड्रग्स",
+        "एमडीएमए",
+        "नकली पासपोर्ट",
+        "अवैध सामान",
+        "आपके नाम से पार्सल",
+        "आपके नाम पर पार्सल",
+        "पार्सल में"
+      ]
+    },
+    {
+      "id": "laundering_aadhaar",
+      "stage": "accusation",
+      "weight": 2.0,
+      "hard": false,
+      "description": "Your Aadhaar / bank account used in money laundering / terror funding",
+      "latin": [
+        "\\bmoney\\s*laundering\\b",
+        "\\b(?:hawala|terror(?:ist)? funding|human trafficking)\\b",
+        "\\b(?:aadhaar|aadhar|adhaar|pan card|bank account)\\b.*\\b(?:misuse|misused|used in|linked to|link hai|istemal|use hua|case)\\b",
+        "\\b(?:jet airways|naresh goyal)\\b"
+      ],
+      "devanagari": [
+        "मनी लॉन्ड्रिंग",
+        "मनी लांड्रिंग",
+        "हवाला",
+        "आतंकी फंडिंग",
+        "मानव तस्करी",
+        "आधार कार्ड का गलत",
+        "आपके आधार"
+      ]
+    },
+    {
+      "id": "case_fir_warrant",
+      "stage": "accusation",
+      "weight": 1.5,
+      "hard": false,
+      "description": "Says an FIR / case / arrest warrant is registered against you",
+      "latin": [
+        "\\b(?:fir|case|complaint)\\s*(?:has been\\s*)?(?:registered|filed|darj|lodged)\\b",
+        "\\b(?:arrest|non[- ]bailable)\\s*warrant\\b",
+        "\\bwarrant\\s*(?:issued|nikla|nikal|jaari)\\b",
+        "\\b(?:aapke|apke|your)\\s*(?:against|khilaf|khilaaf)\\b"
+      ],
+      "devanagari": [
+        "एफआईआर",
+        "एफ आई आर",
+        "केस दर्ज",
+        "मुकदमा दर्ज",
+        "वारंट",
+        "आपके खिलाफ",
+        "आपके ख़िलाफ़"
+      ]
+    },
+    {
+      "id": "digital_arrest_phrase",
+      "stage": "isolation",
+      "weight": 4.0,
+      "hard": true,
+      "description": "Uses the phrase 'digital arrest' / 'online arrest' / 'virtual custody'",
+      "latin": [
+        "\\b(?:digital|online|virtual|video)\\s*(?:arrest|custody|house arrest|interrogation)\\b",
+        "\\bunder\\s*(?:surveillance|investigation)\\s*(?:on|over)\\s*(?:video|skype|call)\\b"
+      ],
+      "devanagari": [
+        "डिजिटल अरेस्ट",
+        "डिजिटल गिरफ्तारी",
+        "ऑनलाइन अरेस्ट",
+        "डिजिटल हिरासत"
+      ]
+    },
+    {
+      "id": "secrecy",
+      "stage": "isolation",
+      "weight": 2.5,
+      "hard": true,
+      "description": "Tells you not to tell family / anyone - 'confidential', 'national secret'",
+      "latin": [
+        "\\b(?:don'?t|do not|never)\\s*(?:tell|inform|share (?:this )?with|discuss (?:this )?with)\\s*(?:anyone|anybody|your family|family|your wife|your husband|your son|your daughter|relatives|bank staff|bank manager)",
+        "\\bkisi\\s*(?:ko\\s*)?(?:bhi\\s*)?(?:kuch\\s*)?(?:mat|nahi|nahin|nhi|na)\\s*(?:batana|batao|batayein|bataiye|batayega|batna|bolna|bolo|share karna)",
+        "\\bkisi\\s*(?:ko\\s*)?(?:bhi\\s*)?(?:batana|batao|batayein|bataiye|batayega|batna|bolna|bolo|share karna)\\s*(?:mat|nahi|nahin|nhi|na)",
+        "\\b(?:ghar|family|parivar|gharwalon|bank)\\s*(?:me|mein|walon|wale|ko)?\\s*(?:kisi\\s*ko\\s*)?(?:mat|nahi|nahin|nhi|na)\\s*(?:batana|batao|batayein|bataiye|batayega|batna|bolna|bolo|share karna)",
+        "\\b(?:highly\\s*)?(?:confidential|national secret|official secrets? act|secret investigation)\\b"
+      ],
+      "devanagari": [
+        "किसी को मत बताना",
+        "किसी को मत बताइए",
+        "किसी को नहीं बताना",
+        "किसी को भी नहीं",
+        "परिवार को मत",
+        "घर वालों को मत",
+        "गोपनीय",
+        "राष्ट्रीय सुरक्षा का मामला"
+      ]
+    },
+    {
+      "id": "stay_on_call",
+      "stage": "isolation",
+      "weight": 2.5,
+      "hard": true,
+      "description": "Forces you to stay on (video) call / keep camera on / not leave the room",
+      "latin": [
+        "\\b(?:don'?t|do not)\\s*(?:disconnect|cut|end|hang up)\\s*(?:the|this)?\\s*(?:call|video)",
+        "\\bcall\\s*(?:mat|nahi|nahin|nhi|na)\\s*(?:kaatna|katna|kato|kaato|kaatiye|katiye|disconnect karna|band karna)",
+        "\\b(?:keep|kept)\\s*(?:your\\s*)?(?:camera|video)\\s*on\\b",
+        "\\b(?:camera|video)\\s*on\\s*(?:rakho|rakhiye|rakhna|rakhe)\\b",
+        "\\b(?:don'?t|do not)\\s*(?:leave|go out of|step out of)\\s*(?:the|your|this)\\s*(?:room|house)",
+        "\\b(?:room|kamre|ghar)\\s*se\\s*(?:bahar\\s*)?(?:mat|nahi|nahin|nhi|na)\\s*(?:jana|jaiye|nikalna|niklna)",
+        "\\b(?:install|download|join)\\s*(?:on\\s*)?skype\\b",
+        "\\bskype\\s*(?:par|pe|call|id)\\b"
+      ],
+      "devanagari": [
+        "कॉल मत काटना",
+        "कॉल मत काटिए",
+        "फोन मत काटना",
+        "कैमरा ऑन रखो",
+        "कैमरा ऑन रखिए",
+        "कमरे से बाहर मत",
+        "स्काइप"
+      ]
+    },
+    {
+      "id": "verification_transfer",
+      "stage": "extraction",
+      "weight": 3.0,
+      "hard": true,
+      "description": "Asks to transfer money for 'verification' / to a 'safe' / 'RBI' / 'secret supervision' account",
+      "latin": [
+        "\\b(?:transfer|send|deposit|move)\\b.*\\b(?:for|ke liye)?\\s*(?:fund\\s*)?verification\\b",
+        "\\bverification\\s*(?:ke\\s*liye|for)\\b.*\\b(?:transfer|bhejo|bhejiye|send|deposit|paisa|paise|amount|funds?)\\b",
+        "\\b(?:safe|secure|rbi|government|supervision|escrow|suspense|secret)\\s*(?:bank\\s*)?account\\b",
+        "\\b(?:fund|money|paise|paisa)\\s*(?:legal|legit|white)\\s*(?:hai ya nahi|check|verify)"
+      ],
+      "devanagari": [
+        "वेरिफिकेशन के लिए",
+        "सत्यापन के लिए",
+        "सेफ अकाउंट",
+        "सुरक्षित खाते",
+        "आरबीआई अकाउंट",
+        "पैसे ट्रांसफर",
+        "पैसा ट्रांसफर"
+      ]
+    },
+    {
+      "id": "refundable_deposit",
+      "stage": "extraction",
+      "weight": 2.5,
+      "hard": false,
+      "description": "Promises the money is 'refundable' / 'security deposit' / 'bail' / 'settle the case'",
+      "latin": [
+        "\\b(?:fully\\s*)?refundable\\b",
+        "\\b(?:refund|wapas|vapas)\\s*(?:ho\\s*jayega|ho\\s*jaega|mil\\s*jayega|kar\\s*denge|kar diya jayega)\\b",
+        "\\b(?:security|surety)\\s*(?:deposit|amount)\\b",
+        "\\b(?:bail|zamanat)\\s*(?:amount|money|ke liye|ka paisa)\\b",
+        "\\b(?:settle|close|band)\\s*(?:the|this|aapka)?\\s*case\\b",
+        "\\bcase\\s*(?:settle|close|khatam)\\s*(?:karne|karwane|kar)\\b"
+      ],
+      "devanagari": [
+        "रिफंडेबल",
+        "वापस हो जाएगा",
+        "वापस मिल जाएगा",
+        "सिक्योरिटी डिपॉजिट",
+        "जमानत",
+        "केस बंद",
+        "केस सेटल"
+      ]
+    },
+    {
+      "id": "credentials_remote",
+      "stage": "extraction",
+      "weight": 2.5,
+      "hard": false,
+      "description": "Asks for OTP / PIN / bank details or to install AnyDesk / TeamViewer / screen share",
+      "latin": [
+        "\\b(?:share|tell|give|bata|batao|bataiye|bhejo)\\s*(?:me\\s*)?(?:the\\s*|your\\s*|apna\\s*|aapka\\s*)?(?:otp|upi pin|atm pin|pin|cvv|password)\\b",
+        "\\b(?:otp|upi pin|cvv)\\s*(?:batao|bataiye|share karo|bhejo|bolo|tell|share)\\b",
+        "\\b(?:anydesk|any desk|teamviewer|team viewer|rustdesk|quicksupport|airdroid)\\b",
+        "\\b(?:share|start)\\s*(?:your\\s*)?screen\\s*(?:share|sharing)?\\b",
+        "\\b(?:all|saari|sabhi|total)\\s*(?:your\\s*)?(?:bank\\s*)?(?:accounts?|fd|fixed deposits?|savings|investments|mutual funds?)\\s*(?:details?|ki details|balance)\\b"
+      ],
+      "devanagari": [
+        "ओटीपी",
+        "पिन बताइए",
+        "एनीडेस्क",
+        "टीमव्यूअर",
+        "स्क्रीन शेयर",
+        "बैंक की डिटेल",
+        "सारे अकाउंट"
+      ]
+    },
+    {
+      "id": "arrest_threat",
+      "stage": "threat",
+      "weight": 1.8,
+      "hard": false,
+      "description": "Threatens arrest / jail / police at your door",
+      "latin": [
+        "\\b(?:you will be|you'll be|we will|we'll)\\s*(?:arrested|arrest you|put in jail|jailed)",
+        "\\b(?:arrest|giraftar|giraftaar|griftar)\\s*(?:kar\\s*(?:lenge|liya jayega|denge)|ho\\s*jayenge|ho\\s*jaoge|hoga)",
+        "\\b(?:jail|jel)\\s*(?:jana|jaoge|jaayenge|bhej|hogi|ho jayegi)",
+        "\\bpolice\\s*(?:will come|aa\\s*jayegi|aayegi|bhej)\\b"
+      ],
+      "devanagari": [
+        "गिरफ्तार",
+        "गिरफ़्तार",
+        "जेल",
+        "पुलिस आ जाएगी",
+        "पुलिस भेज"
+      ]
+    },
+    {
+      "id": "urgency",
+      "stage": "threat",
+      "weight": 1.0,
+      "hard": false,
+      "description": "Artificial deadline - 'within 2 hours', 'immediately', 'right now'",
+      "latin": [
+        "\\b(?:within|in|next)\\s*(?:1|2|one|two|24|few)\\s*(?:hours?|minutes?)\\b",
+        "\\b(?:abhi|turant|fauran|jaldi)\\s*(?:ke abhi|isi waqt)?\\b.*\\b(?:transfer|karo|kariye|bhejo|bhejiye)\\b",
+        "\\b(?:immediately|right now|urgently)\\b",
+        "\\b(?:2|do|ek|1)\\s*ghante\\s*(?:me|mein|ke andar)\\b"
+      ],
+      "devanagari": [
+        "तुरंत",
+        "अभी के अभी",
+        "दो घंटे में",
+        "2 घंटे में",
+        "फौरन"
+      ]
+    },
+    {
+      "id": "awareness_talk",
+      "stage": "awareness",
+      "weight": -5.0,
+      "hard": false,
+      "description": "Speaker is talking *about* scams (news, awareness, warning someone)",
+      "latin": [
+        "\\b(?:is|this is|it'?s|was|a|the)\\s*(?:a\\s*)?(?:scam|fraud|fake call|dhokha|thagi)\\b",
+        "\\b(?:beware|awareness|news|article|i read|maine padha|report (?:it|this) (?:on|at|to)|1930)\\b",
+        "\\bcybercrime\\.gov\\.in\\b"
+      ],
+      "devanagari": [
+        "यह फ्रॉड",
+        "ये फ्रॉड",
+        "धोखाधड़ी है",
+        "ठगी",
+        "सावधान",
+        "जागरूकता",
+        "खबर"
+      ]
+    }
+  ]
+}

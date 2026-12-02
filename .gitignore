@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+core/target/
+android/**/jniLibs/
+ios/DadCore.xcframework/
+.DS_Store
+.env

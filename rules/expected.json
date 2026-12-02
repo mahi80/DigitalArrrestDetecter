@@ -1,0 +1,359 @@
+{
+  "streams": {
+    "scam_hinglish": [
+      {
+        "score": 39,
+        "level": "caution",
+        "hit_ids": [
+          "courier_sim_block",
+          "parcel_contraband"
+        ]
+      },
+      {
+        "score": 48,
+        "level": "caution",
+        "hit_ids": [
+          "agency_telecom_rbi",
+          "courier_sim_block",
+          "parcel_contraband"
+        ]
+      },
+      {
+        "score": 48,
+        "level": "caution",
+        "hit_ids": [
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "courier_sim_block",
+          "parcel_contraband"
+        ]
+      },
+      {
+        "score": 53,
+        "level": "high",
+        "hit_ids": [
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "courier_sim_block",
+          "laundering_aadhaar",
+          "parcel_contraband"
+        ]
+      },
+      {
+        "score": 53,
+        "level": "high",
+        "hit_ids": [
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "case_fir_warrant",
+          "courier_sim_block",
+          "laundering_aadhaar",
+          "parcel_contraband"
+        ]
+      },
+      {
+        "score": 76,
+        "level": "critical",
+        "hit_ids": [
+          "agency_cbi_ed",
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "case_fir_warrant",
+          "courier_sim_block",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "parcel_contraband"
+        ]
+      },
+      {
+        "score": 82,
+        "level": "critical",
+        "hit_ids": [
+          "agency_cbi_ed",
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "case_fir_warrant",
+          "courier_sim_block",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "parcel_contraband",
+          "stay_on_call"
+        ]
+      },
+      {
+        "score": 82,
+        "level": "critical",
+        "hit_ids": [
+          "agency_cbi_ed",
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "case_fir_warrant",
+          "courier_sim_block",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "parcel_contraband",
+          "secrecy",
+          "stay_on_call"
+        ]
+      },
+      {
+        "score": 92,
+        "level": "critical",
+        "hit_ids": [
+          "agency_cbi_ed",
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "case_fir_warrant",
+          "courier_sim_block",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "parcel_contraband",
+          "secrecy",
+          "stay_on_call",
+          "verification_transfer"
+        ]
+      },
+      {
+        "score": 94,
+        "level": "critical",
+        "hit_ids": [
+          "agency_cbi_ed",
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "case_fir_warrant",
+          "courier_sim_block",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "parcel_contraband",
+          "refundable_deposit",
+          "secrecy",
+          "stay_on_call",
+          "urgency",
+          "verification_transfer"
+        ]
+      },
+      {
+        "score": 95,
+        "level": "critical",
+        "hit_ids": [
+          "agency_cbi_ed",
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "arrest_threat",
+          "case_fir_warrant",
+          "courier_sim_block",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "parcel_contraband",
+          "refundable_deposit",
+          "secrecy",
+          "stay_on_call",
+          "urgency",
+          "verification_transfer"
+        ]
+      }
+    ],
+    "scam_hindi": [
+      {
+        "score": 25,
+        "level": "caution",
+        "hit_ids": [
+          "agency_telecom_rbi",
+          "urgency"
+        ]
+      },
+      {
+        "score": 48,
+        "level": "caution",
+        "hit_ids": [
+          "agency_telecom_rbi",
+          "laundering_aadhaar",
+          "urgency"
+        ]
+      },
+      {
+        "score": 53,
+        "level": "high",
+        "hit_ids": [
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "laundering_aadhaar",
+          "urgency"
+        ]
+      },
+      {
+        "score": 78,
+        "level": "critical",
+        "hit_ids": [
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "case_fir_warrant",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "urgency"
+        ]
+      },
+      {
+        "score": 84,
+        "level": "critical",
+        "hit_ids": [
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "case_fir_warrant",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "secrecy",
+          "stay_on_call",
+          "urgency"
+        ]
+      },
+      {
+        "score": 94,
+        "level": "critical",
+        "hit_ids": [
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "case_fir_warrant",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "refundable_deposit",
+          "secrecy",
+          "stay_on_call",
+          "urgency",
+          "verification_transfer"
+        ]
+      },
+      {
+        "score": 95,
+        "level": "critical",
+        "hit_ids": [
+          "agency_police_cyber",
+          "agency_telecom_rbi",
+          "arrest_threat",
+          "case_fir_warrant",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "refundable_deposit",
+          "secrecy",
+          "stay_on_call",
+          "urgency",
+          "verification_transfer"
+        ]
+      }
+    ],
+    "scam_english": [
+      {
+        "score": 21,
+        "level": "safe",
+        "hit_ids": [
+          "agency_cbi_ed"
+        ]
+      },
+      {
+        "score": 51,
+        "level": "high",
+        "hit_ids": [
+          "agency_cbi_ed",
+          "case_fir_warrant",
+          "laundering_aadhaar"
+        ]
+      },
+      {
+        "score": 81,
+        "level": "critical",
+        "hit_ids": [
+          "agency_cbi_ed",
+          "case_fir_warrant",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "stay_on_call"
+        ]
+      },
+      {
+        "score": 81,
+        "level": "critical",
+        "hit_ids": [
+          "agency_cbi_ed",
+          "case_fir_warrant",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "secrecy",
+          "stay_on_call"
+        ]
+      },
+      {
+        "score": 92,
+        "level": "critical",
+        "hit_ids": [
+          "agency_cbi_ed",
+          "agency_telecom_rbi",
+          "case_fir_warrant",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "secrecy",
+          "stay_on_call",
+          "verification_transfer"
+        ]
+      },
+      {
+        "score": 93,
+        "level": "critical",
+        "hit_ids": [
+          "agency_cbi_ed",
+          "agency_telecom_rbi",
+          "case_fir_warrant",
+          "digital_arrest_phrase",
+          "laundering_aadhaar",
+          "refundable_deposit",
+          "secrecy",
+          "stay_on_call",
+          "verification_transfer"
+        ]
+      }
+    ]
+  },
+  "single": [
+    {
+      "text": "Hi beta, kaise ho? Aaj dinner pe kya bana rahe ho?",
+      "score": 0,
+      "level": "safe",
+      "hit_ids": []
+    },
+    {
+      "text": "Your Amazon parcel will be delivered today between 2 and 5 pm, please keep the OTP ready for the delivery agent.",
+      "score": 0,
+      "level": "safe",
+      "hit_ids": []
+    },
+    {
+      "text": "Sir, this is a reminder from HDFC Bank that your credit card bill is due on the 15th.",
+      "score": 0,
+      "level": "safe",
+      "hit_ids": []
+    },
+    {
+      "text": "Kal office mein meeting hai, slides ready kar lena.",
+      "score": 0,
+      "level": "safe",
+      "hit_ids": []
+    },
+    {
+      "text": "Did you see the news? There's a new digital arrest scam going around, people are getting fake CBI calls. Beware, it's a fraud, report it to 1930.",
+      "score": 21,
+      "level": "safe",
+      "hit_ids": [
+        "agency_cbi_ed",
+        "awareness_talk",
+        "digital_arrest_phrase"
+      ]
+    },
+    {
+      "text": "Main police station gaya tha passport verification ke liye, inspector ne kaha do din mein ho jayega.",
+      "score": 16,
+      "level": "safe",
+      "hit_ids": [
+        "agency_police_cyber"
+      ]
+    }
+  ]
+}

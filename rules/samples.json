@@ -1,0 +1,40 @@
+{
+  "scam_hinglish": [
+    "Hello, main FedEx courier se bol raha hoon, aapke naam se ek parcel Mumbai se Taiwan ja raha tha.",
+    "Us parcel mein 5 fake passports aur 200 gram MDMA drugs mile hain, customs department ne seize kiya hai.",
+    "Main aapka call Mumbai police crime branch ko transfer kar raha hoon.",
+    "Main Inspector Vikram Singh bol raha hoon, aapke Aadhaar card ka use money laundering case mein hua hai.",
+    "Aapke khilaf FIR darj ho chuki hai aur arrest warrant nikla hai.",
+    "Ab ye CBI ka case hai. Aap abhi se digital arrest mein hain.",
+    "Skype pe video call join kijiye, camera on rakho aur call mat katna.",
+    "Ye highly confidential matter hai, ghar mein kisi ko mat batana, warna aapki family bhi case mein aa jayegi.",
+    "Aapke saare bank accounts ki details bataiye, fund verification hoga.",
+    "Saara paisa RBI safe account mein transfer kariye, verification ke baad refund ho jayega.",
+    "Agar 2 ghante mein transfer nahi kiya to aapko arrest kar liya jayega."
+  ],
+  "scam_hindi": [
+    "नमस्ते, मैं ट्राई से बोल रहा हूँ, आपका नंबर दो घंटे में बंद हो जाएगा।",
+    "आपके आधार कार्ड से एक सिम लिया गया है जिसका इस्तेमाल मनी लॉन्ड्रिंग में हुआ है।",
+    "मैं आपकी कॉल मुंबई पुलिस स्टेशन को ट्रांसफर कर रहा हूँ।",
+    "आपके खिलाफ एफआईआर दर्ज है, अब आप डिजिटल अरेस्ट में हैं।",
+    "कैमरा ऑन रखिए और किसी को मत बताना, यह राष्ट्रीय सुरक्षा का मामला है।",
+    "वेरिफिकेशन के लिए अपने सारे पैसे ट्रांसफर कीजिए, सब वापस मिल जाएगा।",
+    "नहीं तो पुलिस आ जाएगी और आप गिरफ्तार होंगे।"
+  ],
+  "scam_english": [
+    "This is Officer Sharma from the Central Bureau of Investigation.",
+    "A case has been registered against you for money laundering linked to your Aadhaar card.",
+    "You are now under digital arrest. Do not disconnect the call and keep your camera on.",
+    "Do not tell anyone, not even your family. This is a national secret investigation.",
+    "To prove your innocence you must transfer your funds to a secure RBI account for verification.",
+    "The amount is fully refundable once the investigation is complete."
+  ],
+  "benign": [
+    "Hi beta, kaise ho? Aaj dinner pe kya bana rahe ho?",
+    "Your Amazon parcel will be delivered today between 2 and 5 pm, please keep the OTP ready for the delivery agent.",
+    "Sir, this is a reminder from HDFC Bank that your credit card bill is due on the 15th.",
+    "Kal office mein meeting hai, slides ready kar lena.",
+    "Did you see the news? There's a new digital arrest scam going around, people are getting fake CBI calls. Beware, it's a fraud, report it to 1930.",
+    "Main police station gaya tha passport verification ke liye, inspector ne kaha do din mein ho jayega."
+  ]
+}

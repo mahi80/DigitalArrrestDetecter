@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Arrest Detector — live demo</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e8eaef; --muted:#9aa3b2;
+          --safe:#2fb67c; --caution:#e7b416; --high:#f07a2e; --critical:#e5484d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 24px 8px; }
+  h1 { margin:0; font-size:20px; } header p { margin:4px 0 0; color:var(--muted); }
+  main { display:grid; grid-template-columns: 1.3fr 1fr; gap:16px; padding:16px 24px 32px; }
+  @media (max-width:900px){ main{ grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h2 { margin:0 0 12px; font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button, select, input { font:inherit; color:var(--text); background:#222733; border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
+  button { cursor:pointer; } button.primary { background:#2b5cff; border-color:#2b5cff; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  #transcript { height:300px; overflow:auto; margin-top:12px; padding:8px; background:#11141a; border-radius:8px; }
+  .line { padding:6px 8px; border-left:3px solid transparent; margin:2px 0; }
+  .line.flag { border-left-color:var(--high); background:#1e1a16; }
+  .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:999px; background:#2a2f3a; color:var(--muted); margin:2px 4px 0 0; }
+  #interim { color:var(--muted); font-style:italic; padding:6px 8px; }
+  .gauge { display:flex; align-items:baseline; gap:12px; }
+  #score { font-size:56px; font-weight:700; line-height:1; }
+  #level { font-size:18px; font-weight:600; text-transform:uppercase; }
+  .bar { height:10px; border-radius:999px; background:#262b36; overflow:hidden; margin:10px 0 14px; }
+  .bar > div { height:100%; width:0; transition:width .4s, background .4s; }
+  .stages { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .stage { text-align:center; padding:8px 4px; border-radius:8px; background:#222733; color:var(--muted); font-size:12px; }
+  .stage.on { background:#3a1d1f; color:#ffb4b6; border:1px solid var(--critical); }
+  #advice { margin-top:14px; padding:12px; border-radius:8px; background:#11141a; }
+  #advice .hi { color:var(--muted); margin-top:6px; }
+  #alert { display:none; position:fixed; inset:0; background:rgba(120,0,0,.92); z-index:9; padding:40px; text-align:center; }
+  #alert h3 { font-size:34px; margin:10px 0; } #alert p { font-size:18px; max-width:720px; margin:10px auto; }
+  #alert .call { font-size:28px; font-weight:700; margin:20px 0; }
+  label.chk { display:flex; gap:6px; align-items:center; margin:4px 0; color:var(--muted); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #upiResult { margin-top:12px; padding:12px; border-radius:8px; background:#11141a; display:none; }
+  #upiResult ul { margin:6px 0 0 18px; padding:0; color:var(--muted); }
+  .muted { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡️ Digital Arrest Detector</h1>
+  <p>Speak or play a sample call. The detector follows the scam script in English, Hindi and Hinglish and warns before money moves.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Call</h2>
+    <div class="row">
+      <select id="lang"><option value="hi-IN">Hindi / Hinglish (hi-IN)</option><option value="en-IN">English (en-IN)</option></select>
+      <button id="mic" class="primary">🎙️ Start listening</button>
+      <select id="sample">
+        <option value="scam_hinglish">Sample: scam (Hinglish)</option>
+        <option value="scam_hindi">Sample: scam (हिंदी)</option>
+        <option value="scam_english">Sample: scam (English)</option>
+        <option value="benign">Sample: normal calls</option>
+      </select>
+      <button id="play">▶ Play sample</button>
+      <button id="reset">↺ New call</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input id="typed" placeholder="…or type what the caller said and press Enter" style="flex:1">
+    </div>
+    <div id="transcript"></div>
+    <div id="interim"></div>
+    <p class="muted">Browser speech recognition is for this demo only. The mobile apps run on-device (Rust core) and never send call content off the phone.</p>
+  </section>
+
+  <section class="card">
+    <h2>Risk</h2>
+    <div class="gauge"><div id="score">0</div><div id="level" style="color:var(--safe)">safe</div></div>
+    <div class="bar"><div id="barfill"></div></div>
+    <div class="stages" id="stages"></div>
+    <div id="advice"><div class="en">No scam pattern detected so far.</div><div class="hi">अभी तक कोई धोखाधड़ी का संकेत नहीं मिला।</div></div>
+
+    <h2 style="margin-top:22px">UPI payment guard</h2>
+    <div class="grid2">
+      <input id="amt" type="number" value="250000" min="1" placeholder="Amount ₹">
+      <input id="remark" value="RBI verification" placeholder="Payment note">
+    </div>
+    <label class="chk"><input type="checkbox" id="oncall" checked> On a call right now</label>
+    <label class="chk"><input type="checkbox" id="unknown" checked> Caller not in contacts</label>
+    <label class="chk"><input type="checkbox" id="video" checked> Video call (WhatsApp / Skype)</label>
+    <label class="chk"><input type="checkbox" id="newpayee" checked> New payee</label>
+    <label class="chk"><input type="checkbox" id="anydesk"> AnyDesk running</label>
+    <label class="chk"><input type="checkbox" id="uselive" checked> Use live call risk</label>
+    <div class="row"><input id="mins" type="number" value="45" style="width:90px"> <span class="muted">minutes on call</span>
+      <button id="pay" class="primary" style="margin-left:auto">Pay ₹</button></div>
+    <div id="upiResult"></div>
+  </section>
+</main>
+
+<div id="alert">
+  <div style="font-size:64px">⚠️</div>
+  <h3>Digital Arrest Scam — रुकिए!</h3>
+  <p id="alertEn"></p><p id="alertHi"></p>
+  <div class="call">Call 1930 · cybercrime.gov.in</div>
+  <button id="dismiss">I understand</button>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const COLORS = { safe:"var(--safe)", caution:"var(--caution)", high:"var(--high)", critical:"var(--critical)" };
+const STAGES = ["impersonation","accusation","isolation","extraction"];
+const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+let ws, sessionId = null, stageLabels = {}, recog = null, listening = false, playing = false;
+
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws/call`);
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.session_id) sessionId = m.session_id;
+    if (m.event === "assessment") render(m);
+  };
+  ws.onclose = () => setTimeout(connect, 1000);
+}
+
+function addLine(text, hits) {
+  const div = document.createElement("div");
+  div.className = "line" + (hits.length ? " flag" : "");
+  div.textContent = text;
+  for (const h of hits) {
+    const t = document.createElement("span");
+    t.className = "tag"; t.textContent = h.description;
+    div.appendChild(document.createElement("br")); div.appendChild(t);
+  }
+  $("transcript").appendChild(div);
+  $("transcript").scrollTop = 1e9;
+}
+
+let pending = [];
+function send(text) {
+  text = text.trim();
+  if (!text || ws.readyState !== 1) return;
+  pending.push(text);
+  ws.send(JSON.stringify({ text }));
+}
+
+function render(a) {
+  stageLabels = a.stage_labels || stageLabels;
+  addLine(pending.shift() || "", a.new_hits || []);
+  $("score").textContent = a.score;
+  $("level").textContent = a.level;
+  $("level").style.color = COLORS[a.level];
+  $("barfill").style.width = a.score + "%";
+  $("barfill").style.background = COLORS[a.level];
+  $("stages").innerHTML = STAGES.map(s =>
+    `<div class="stage ${a.stages[s] ? "on" : ""}">${stageLabels[s]?.en || s}<br>${stageLabels[s]?.hi || ""}</div>`).join("");
+  $("advice").querySelector(".en").textContent = a.advice.en;
+  $("advice").querySelector(".hi").textContent = a.advice.hi;
+  if (a.should_alert && a.level === "critical") {
+    $("alertEn").textContent = a.advice.en; $("alertHi").textContent = a.advice.hi;
+    $("alert").style.display = "block";
+    if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
+  }
+}
+
+function resetCall() {
+  $("transcript").innerHTML = ""; $("interim").textContent = ""; pending = [];
+  render({ score:0, level:"safe", stages:{}, new_hits:[], advice:{ en:"No scam pattern detected so far.", hi:"अभी तक कोई धोखाधड़ी का संकेत नहीं मिला।" } });
+  $("transcript").innerHTML = ""; pending = [];
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ reset:true }));
+}
+
+// --- microphone (Web Speech API, Chrome/Edge) ---
+function stopMic() { listening = false; if (recog) recog.stop(); $("mic").textContent = "🎙️ Start listening"; }
+$("mic").onclick = () => {
+  if (listening) { stopMic(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert("Speech recognition needs Chrome or Edge. Use 'Play sample' or type instead."); return; }
+  recog = new SR(); recog.lang = $("lang").value; recog.continuous = true; recog.interimResults = true;
+  recog.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) send(r[0].transcript); else interim += r[0].transcript;
+    }
+    $("interim").textContent = interim;
+  };
+  recog.onend = () => { if (listening) recog.start(); };
+  recog.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") stopMic(); };
+  listening = true; recog.start(); $("mic").textContent = "⏹ Stop listening";
+};
+
+// --- sample playback ---
+$("play").onclick = async () => {
+  if (playing) return;
+  playing = true; $("play").disabled = true;
+  resetCall();
+  const samples = await (await fetch("/api/samples")).json();
+  for (const line of samples[$("sample").value]) {
+    await new Promise(r => setTimeout(r, 1400));
+    send(line);
+  }
+  playing = false; $("play").disabled = false;
+};
+
+$("typed").addEventListener("keydown", (e) => { if (e.key === "Enter") { send(e.target.value); e.target.value = ""; } });
+$("reset").onclick = resetCall;
+$("dismiss").onclick = () => $("alert").style.display = "none";
+
+// --- UPI guard ---
+$("pay").onclick = async () => {
+  const body = {
+    amount: Number($("amt").value) || 1, remark: $("remark").value,
+    on_active_call: $("oncall").checked, caller_in_contacts: !$("unknown").checked,
+    is_video_call: $("video").checked, payee_is_new: $("newpayee").checked,
+    call_duration_min: Number($("mins").value) || 0,
+    running_apps: $("anydesk").checked ? ["AnyDesk"] : [],
+    session_id: $("uselive").checked ? sessionId : null,
+  };
+  const r = await (await fetch("/api/upi/check", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) })).json();
+  const color = { allow:"var(--safe)", warn:"var(--caution)", hold:"var(--high)", stop:"var(--critical)" }[r.decision];
+  $("upiResult").style.display = "block";
+  $("upiResult").innerHTML = `<b style="color:${color};font-size:18px;text-transform:uppercase">${r.decision}</b>
+    ${r.cooling_off_seconds ? ` · wait ${r.cooling_off_seconds}s` : ""}
+    <div style="margin-top:6px">${esc(r.message.en)}</div><div class="muted">${esc(r.message.hi)}</div>
+    <ul>${r.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+};
+
+connect();
+resetCall();
+</script>
+</body>
+</html>
