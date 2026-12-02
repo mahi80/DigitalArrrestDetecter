@@ -1510,7 +1510,7 @@ public enum DetectorError: Swift.Error {
 
     
     
-    case InvalidRules(message: String
+    case InvalidRules(reason: String
     )
 }
 
@@ -1529,7 +1529,7 @@ public struct FfiConverterTypeDetectorError: FfiConverterRustBuffer {
 
         
         case 1: return .InvalidRules(
-            message: try FfiConverterString.read(from: &buf)
+            reason: try FfiConverterString.read(from: &buf)
             )
 
          default: throw UniffiInternalError.unexpectedEnumCase
@@ -1543,9 +1543,9 @@ public struct FfiConverterTypeDetectorError: FfiConverterRustBuffer {
 
         
         
-        case let .InvalidRules(message):
+        case let .InvalidRules(reason):
             writeInt(&buf, Int32(1))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(reason, into: &buf)
             
         }
     }

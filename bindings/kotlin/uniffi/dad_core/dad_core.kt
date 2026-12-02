@@ -2165,10 +2165,10 @@ sealed class DetectorException: kotlin.Exception() {
     
     class InvalidRules(
         
-        val `message`: kotlin.String
+        val `reason`: kotlin.String
         ) : DetectorException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "reason=${ `reason` }"
     }
     
 
@@ -2199,7 +2199,7 @@ public object FfiConverterTypeDetectorError : FfiConverterRustBuffer<DetectorExc
             is DetectorException.InvalidRules -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`reason`)
             )
         }
     }
@@ -2208,7 +2208,7 @@ public object FfiConverterTypeDetectorError : FfiConverterRustBuffer<DetectorExc
         when(value) {
             is DetectorException.InvalidRules -> {
                 buf.putInt(1)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`reason`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }

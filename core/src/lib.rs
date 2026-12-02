@@ -42,13 +42,13 @@ mod ffi {
 
     #[derive(Debug, uniffi::Error)]
     pub enum DetectorError {
-        InvalidRules { message: String },
+        InvalidRules { reason: String },
     }
 
     impl std::fmt::Display for DetectorError {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                DetectorError::InvalidRules { message } => write!(f, "invalid rules: {message}"),
+                DetectorError::InvalidRules { reason } => write!(f, "invalid rules: {reason}"),
             }
         }
     }
@@ -74,7 +74,7 @@ mod ffi {
         pub fn from_rules_json(json: String) -> Result<Arc<Self>, DetectorError> {
             Rules::from_json(&json)
                 .map(|r| Arc::new(Self { rules: Arc::new(r) }))
-                .map_err(|e| DetectorError::InvalidRules { message: e.to_string() })
+                .map_err(|e| DetectorError::InvalidRules { reason: e.to_string() })
         }
 
         pub fn rules_version(&self) -> String {
