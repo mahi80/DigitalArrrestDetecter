@@ -22,14 +22,14 @@ It works in **English, Hindi (Devanagari) and Hinglish** and has two parts:
 | Piece | State |
 |---|---|
 | Rules: 16 signals, 4 stages, EN/HI/Hinglish | ✅ |
-| Rust core + UPI guard + CLI | ✅ 7 tests, matches Python on every chunk |
+| Rust core + UPI guard + classifier + CLI | ✅ 9 tests, matches Python on every chunk |
 | Kotlin + Swift bindings (UniFFI) | ✅ generated in `bindings/` |
-| Python harness, FastAPI + WebSocket, live demo page | ✅ 20 tests |
+| Python harness, FastAPI + WebSocket, live demo page | ✅ 24 tests |
 | Android app: call watch, payment shield overlay, scam-message alerts | ✅ builds in CI (APK artifact); device testing next |
-| On-device text classifier, LLM benchmark (BitNet vs Qwen 0.6B on Hindi) | ⏳ |
+| On-device classifier (42 KB, F1 0.86 held-out) + LLM benchmark ([bench/RESULTS.md](bench/RESULTS.md)) | ✅ |
 | iOS app, bank SDK packaging | ⏳ |
 
-Measured on Linux x86_64, release build: **1.7 MB** shared library and **~13 MB peak RAM**. An 11-line scam call takes ~30 ms in total, including process start. A 3,000-chunk call takes ~3 ms per chunk, because only the last 4,000 characters are re-scanned.
+Measured on Linux x86_64, release build: **1.8 MB** shared library (rules + classifier) and **~13.6 MB peak RAM**. An 11-line scam call takes ~30 ms in total, including process start. A 3,000-chunk call takes ~3 ms per chunk, because only the last 4,000 characters are re-scanned.
 
 ## Quick start
 
@@ -95,11 +95,22 @@ Ordinary apps **cannot hear WhatsApp, Telegram or phone-call audio**. On Android
 
 Distribution note: Google Play restricts accessibility-service use outside accessibility purposes. The bank-SDK route (the guard runs inside the bank's own app, at the PIN screen) avoids this.
 
-## Edge ML plan
+## On-device ML
 
-- **Always on:** rules (this repo) plus a tiny int8 multilingual text classifier (5–25 MB) for paraphrases the rules miss.
-- **On escalation only:** a small LLM second opinion (`dadetector/llm_judge.py` already supports any OpenAI-compatible endpoint). Candidates are Microsoft BitNet b1.58 2B4T (~0.4 GB non-embedding memory, bitnet.cpp runtime, English-centric) and Qwen3-0.6B Q4 (llama.cpp, stronger Hindi). Benchmark both on Hindi/Hinglish transcripts before choosing.
-- **Speech-to-text** (only where audio is available: OEM builds, speakerphone mode): a streaming on-device model via sherpa-onnx or Vosk Hindi.
+- **Always on:** rules + a hashed character/word n-gram logistic-regression classifier
+  (`rules/classifier.bin`, 42 KB file, ~256 KB in RAM, int8). Python and Rust give identical probabilities.
+  The engine blends the classifier into the call score (mean of the top-2 chunks).
+- **Held-out results** (90 hand-written lines, never trained on): rules alone F1 0.42 → classifier **F1 0.86**
+  (Hindi 0.83, Hinglish 0.94, English 0.82). With the classifier, the sample scam calls reach *high* on the first line.
+- **LLMs:** benchmarked BitNet b1.58 2B4T, Qwen3-0.6B, Qwen2.5-0.5B and Qwen2.5-1.5B zero-shot on the same set.
+  All scored F1 ≈ 0.6, using 0.6–2.1 GB RAM and 0.4–2.7 s per line, so none ships by default.
+  Details: [bench/RESULTS.md](bench/RESULTS.md). `dadetector/llm_judge.py` keeps an optional
+  OpenAI-compatible hook for server-side use.
+- **Known gap:** gluing many unrelated normal lines into one long "call" can push the rules to *high*. Real
+  calls stay on one topic, but more real-call data is needed to tune this.
+- **Retrain:** `python data/gen_dataset.py && python data/make_eval.py && python data/train_classifier.py && python scripts/gen_expected.py`.
+- **Speech-to-text** (only where audio is available: OEM builds, speakerphone mode): a streaming on-device model
+  via sherpa-onnx or Vosk Hindi.
 
 ## Editing rules
 
