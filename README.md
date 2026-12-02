@@ -25,7 +25,7 @@ It works in **English, Hindi (Devanagari) and Hinglish** and has two parts:
 | Rust core + UPI guard + CLI | ✅ 7 tests, matches Python on every chunk |
 | Kotlin + Swift bindings (UniFFI) | ✅ generated in `bindings/` |
 | Python harness, FastAPI + WebSocket, live demo page | ✅ 20 tests |
-| Android app (notification listener + accessibility context + guard overlay) | ⏳ next |
+| Android app: call watch, payment shield overlay, scam-message alerts | ✅ builds in CI (APK artifact); device testing next |
 | On-device text classifier, LLM benchmark (BitNet vs Qwen 0.6B on Hindi) | ⏳ |
 | iOS app, bank SDK packaging | ⏳ |
 
@@ -66,6 +66,19 @@ let a = call.feed(chunk: transcriptChunk)
 ```
 
 Build for devices: `scripts/build_android.sh` (cargo-ndk) and `scripts/build_ios.sh` (XCFramework, macOS).
+
+## Android app (`android/`)
+
+| Component | What it does |
+|---|---|
+| `CallNotificationListener` | From notifications only: ongoing WhatsApp / Telegram / Skype / Signal / Meet / phone call, caller saved or unknown, video vs voice, duration; AnyDesk / TeamViewer sessions and screen sharing; message previews fed to the Rust detector (alerts on scam text) |
+| `GuardAccessibilityService` | Sees only *which app is in front* (`canRetrieveWindowContent=false`). When a UPI / bank app opens during a suspicious call, it runs the payment guard and covers the app with a full-screen Hindi + English warning: forced wait (2 min hold / 60 s stop), **Call 1930**, **Call family**, **Go back** |
+| `MainActivity` | Setup checklist, family number, installed remote-access apps, live call status, built-in demos |
+
+- **No `INTERNET` permission**: nothing can leave the phone.
+- Only dependency is JNA (for UniFFI). No AndroidX or Compose. minSdk 26, targetSdk 35.
+- Get the APK from the latest CI run (*Actions → build → digital-arrest-guard-apks*), or build locally with `scripts/build_android.sh`.
+- Sideloaded apps on Android 13+ need *App info → ⋮ → Allow restricted settings* before accessibility can be enabled.
 
 ## What the apps can and cannot see
 
