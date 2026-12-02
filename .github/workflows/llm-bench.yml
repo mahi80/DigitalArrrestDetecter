@@ -46,19 +46,12 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - run: pip install -e .
-      - name: Download llama.cpp (latest Linux x64 release)
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Build llama.cpp server from source
         run: |
-          URL=$(curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/ggml-org/llama.cpp/releases/latest \
-            | python3 -c "import json,sys; a=json.load(sys.stdin)['assets']; print([x['browser_download_url'] for x in a if 'bin-ubuntu-x64' in x['name'] and (x['name'].endswith('.zip') or x['name'].endswith('.tar.gz'))][0])")
-          echo "llama.cpp: $URL"
-          mkdir llama && cd llama
-          curl -sL "$URL" -o pkg
-          case "$URL" in *.zip) unzip -q pkg ;; *) tar xzf pkg ;; esac
-          SERVER=$(find "$PWD" -name llama-server -type f | head -1)
-          echo "SERVER=$SERVER" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=$(dirname "$SERVER")" >> "$GITHUB_ENV"
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git
+          cmake -S llama.cpp -B llama.cpp/build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DGGML_NATIVE=ON
+          cmake --build llama.cpp/build -j4 --target llama-server
+          echo "SERVER=$PWD/llama.cpp/build/bin/llama-server" >> "$GITHUB_ENV"
       - name: Download model
         run: curl -sL --retry 3 -o model.gguf "${{ matrix.url }}" && ls -la model.gguf
       - name: Start server
