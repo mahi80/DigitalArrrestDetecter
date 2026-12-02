@@ -32,6 +32,9 @@ pub struct Scoring {
     pub awareness_floor_per_hard: f64,
     pub curve_k: f64,
     pub levels: Levels,
+    pub ml_weight: f64,
+    pub ml_top_k: usize,
+    pub ml_threshold: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]

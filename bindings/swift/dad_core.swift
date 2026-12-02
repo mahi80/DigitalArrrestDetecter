@@ -836,6 +836,10 @@ public struct Assessment {
      */
     public var shouldAlert: Bool
     public var chunksSeen: UInt32
+    /**
+     * Classifier view: mean of the top-k chunk scam probabilities (None without a model).
+     */
+    public var mlProb: Double?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -843,7 +847,10 @@ public struct Assessment {
         /**
          * True only the first time the call crosses into a higher alert level - use this to
          * fire the full-screen warning / notification so the user is not spammed.
-         */shouldAlert: Bool, chunksSeen: UInt32) {
+         */shouldAlert: Bool, chunksSeen: UInt32, 
+        /**
+         * Classifier view: mean of the top-k chunk scam probabilities (None without a model).
+         */mlProb: Double?) {
         self.score = score
         self.level = level
         self.stages = stages
@@ -853,6 +860,7 @@ public struct Assessment {
         self.adviceHi = adviceHi
         self.shouldAlert = shouldAlert
         self.chunksSeen = chunksSeen
+        self.mlProb = mlProb
     }
 }
 
@@ -890,6 +898,9 @@ extension Assessment: Equatable, Hashable {
         if lhs.chunksSeen != rhs.chunksSeen {
             return false
         }
+        if lhs.mlProb != rhs.mlProb {
+            return false
+        }
         return true
     }
 
@@ -903,6 +914,7 @@ extension Assessment: Equatable, Hashable {
         hasher.combine(adviceHi)
         hasher.combine(shouldAlert)
         hasher.combine(chunksSeen)
+        hasher.combine(mlProb)
     }
 }
 
@@ -923,7 +935,8 @@ public struct FfiConverterTypeAssessment: FfiConverterRustBuffer {
                 adviceEn: FfiConverterString.read(from: &buf), 
                 adviceHi: FfiConverterString.read(from: &buf), 
                 shouldAlert: FfiConverterBool.read(from: &buf), 
-                chunksSeen: FfiConverterUInt32.read(from: &buf)
+                chunksSeen: FfiConverterUInt32.read(from: &buf), 
+                mlProb: FfiConverterOptionDouble.read(from: &buf)
         )
     }
 
@@ -937,6 +950,7 @@ public struct FfiConverterTypeAssessment: FfiConverterRustBuffer {
         FfiConverterString.write(value.adviceHi, into: &buf)
         FfiConverterBool.write(value.shouldAlert, into: &buf)
         FfiConverterUInt32.write(value.chunksSeen, into: &buf)
+        FfiConverterOptionDouble.write(value.mlProb, into: &buf)
     }
 }
 

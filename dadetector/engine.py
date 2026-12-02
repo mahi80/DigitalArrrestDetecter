@@ -9,6 +9,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from enum import Enum
 
+from .classifier import Classifier, default_classifier
 from .signals import RULES, SIGNALS, STAGE_LABELS, Signal, Stage
 
 _SC = RULES["scoring"]
@@ -91,6 +92,7 @@ class Assessment:
     advice_hi: str
     should_alert: bool
     chunks_seen: int
+    ml_prob: float | None = None
     llm_verdict: dict | None = None
 
     def to_dict(self) -> dict:
@@ -104,12 +106,22 @@ class Assessment:
             "advice": {"en": self.advice_en, "hi": self.advice_hi},
             "should_alert": self.should_alert,
             "chunks_seen": self.chunks_seen,
+            "ml_prob": self.ml_prob,
             "llm_verdict": self.llm_verdict,
         }
 
 
-def score_hits(hits: dict[str, SignalHit]) -> tuple[float, dict[Stage, bool]]:
-    """Combine signal hits into a 0-100 risk score."""
+def ml_aggregate(chunk_probs: list[float]) -> float | None:
+    """Mean of the top-k chunk probabilities (robust to a single odd chunk)."""
+    if not chunk_probs:
+        return None
+    k = int(_SC["ml_top_k"])
+    top = sorted(chunk_probs, reverse=True)[:k]
+    return sum(top) / len(top)
+
+
+def score_hits(hits: dict[str, SignalHit], ml_prob: float | None = None) -> tuple[float, dict[Stage, bool]]:
+    """Combine signal hits (and the classifier's view, if any) into a 0-100 risk score."""
     per_stage: dict[Stage, float] = {}
     awareness = 0.0
     hard_count = 0
@@ -139,6 +151,12 @@ def score_hits(hits: dict[str, SignalHit]) -> tuple[float, dict[Stage, bool]]:
         floor = _SC["awareness_floor_per_hard"] * hard_count
         raw = max(raw + awareness, min(raw, floor))
 
+    # Classifier: adds up to ml_weight when it is confident the talk is a scam. Applied after
+    # the awareness dampener - the classifier was trained on "discussing scams" negatives.
+    if ml_prob is not None and ml_prob > _SC["ml_threshold"]:
+        thr = _SC["ml_threshold"]
+        raw += _SC["ml_weight"] * (ml_prob - thr) / (1.0 - thr)
+
     raw = max(raw, 0.0)
     # Saturating curve: raw 4 ≈ 37, raw 8 ≈ 60, raw 12 ≈ 75, raw 16 ≈ 84
     score = 100.0 * (1.0 - math.exp(-raw / _SC["curve_k"]))
@@ -148,7 +166,12 @@ def score_hits(hits: dict[str, SignalHit]) -> tuple[float, dict[Stage, bool]]:
 class CallSession:
     """Stateful analyser for one call. Feed it transcript chunks as they arrive."""
 
-    def __init__(self, session_id: str | None = None, alert_threshold: RiskLevel = RiskLevel.HIGH):
+    def __init__(
+        self,
+        session_id: str | None = None,
+        alert_threshold: RiskLevel = RiskLevel.HIGH,
+        classifier: Classifier | None | bool = True,
+    ):
         self.session_id = session_id
         self.created_at = time.time()
         self.updated_at = self.created_at
@@ -157,6 +180,8 @@ class CallSession:
         self._text = ""
         self._hits: dict[str, SignalHit] = {}
         self._alerted_level: RiskLevel | None = None
+        self._ml_probs: list[float] = []
+        self._clf = default_classifier() if classifier is True else (classifier or None)
         self.last: Assessment | None = None
 
     @property
@@ -167,6 +192,8 @@ class CallSession:
         chunk = chunk.strip()
         if chunk:
             self._chunks.append(chunk)
+            if self._clf is not None:
+                self._ml_probs.append(self._clf.prob(normalize(chunk)))
         self.updated_at = time.time()
         chunk_idx = len(self._chunks)
         # Re-scan the normalised full transcript so phrases split across
@@ -188,7 +215,8 @@ class CallSession:
             self._hits[sig.id] = hit
             new_hits.append(hit)
 
-        score, stages = score_hits(self._hits)
+        ml_prob = ml_aggregate(self._ml_probs)
+        score, stages = score_hits(self._hits, ml_prob)
         level = _level(score)
         order = list(RiskLevel)
         should_alert = order.index(level) >= order.index(self.alert_threshold) and (
@@ -208,6 +236,7 @@ class CallSession:
             advice_hi=hi,
             should_alert=should_alert,
             chunks_seen=chunk_idx,
+            ml_prob=None if ml_prob is None else round(ml_prob, 4),
         )
         return self.last
 
@@ -224,6 +253,6 @@ def _make_hit(sig: Signal, evidence: list[str], chunk_idx: int) -> SignalHit:
     )
 
 
-def analyze(text: str) -> Assessment:
+def analyze(text: str, use_ml: bool = True) -> Assessment:
     """One-shot analysis of a complete transcript."""
-    return CallSession().feed(text)
+    return CallSession(classifier=use_ml).feed(text)

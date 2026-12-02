@@ -1,0 +1,106 @@
+name: llm-bench
+
+# Small LLMs as a second-opinion scam judge, on the hand-written eval set.
+# Runs on GitHub's CPU runners (4 vCPU, 16 GB), comparable to a mid-range phone at best.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "bench/**"
+      - "data/eval.jsonl"
+      - ".github/workflows/llm-bench.yml"
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -e .
+      - run: python bench/llm_bench.py --baseline --out engine.json
+      - run: python bench/llm_bench.py --classifier --out clf.json
+      - run: |
+          python bench/summary.py engine.json >> "$GITHUB_STEP_SUMMARY"
+          python bench/summary.py clf.json >> "$GITHUB_STEP_SUMMARY"
+          python bench/summary.py engine.json
+          python bench/summary.py clf.json
+
+  llama-cpp:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: qwen3-0.6b-q8_0
+            url: https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+            extra: --no-think
+          - name: qwen2.5-0.5b-instruct-q4_k_m
+            url: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
+            extra: ""
+          - name: qwen2.5-1.5b-instruct-q4_k_m
+            url: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf
+            extra: ""
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -e .
+      - name: Download llama.cpp (latest Linux x64 release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          URL=$(curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/ggml-org/llama.cpp/releases/latest \
+            | python3 -c "import json,sys; a=json.load(sys.stdin)['assets']; print([x['browser_download_url'] for x in a if 'bin-ubuntu-x64' in x['name'] and (x['name'].endswith('.zip') or x['name'].endswith('.tar.gz'))][0])")
+          echo "llama.cpp: $URL"
+          mkdir llama && cd llama
+          curl -sL "$URL" -o pkg
+          case "$URL" in *.zip) unzip -q pkg ;; *) tar xzf pkg ;; esac
+          SERVER=$(find "$PWD" -name llama-server -type f | head -1)
+          echo "SERVER=$SERVER" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$(dirname "$SERVER")" >> "$GITHUB_ENV"
+      - name: Download model
+        run: curl -sL --retry 3 -o model.gguf "${{ matrix.url }}" && ls -la model.gguf
+      - name: Start server
+        run: |
+          "$SERVER" -m model.gguf -c 2048 -t 4 --port 8080 --jinja > server.log 2>&1 &
+          echo "PID=$!" >> "$GITHUB_ENV"
+          for i in $(seq 1 120); do curl -sf http://127.0.0.1:8080/health && break; sleep 2; done
+      - name: Benchmark
+        run: python bench/llm_bench.py --url http://127.0.0.1:8080 --name "${{ matrix.name }}" --pid "$PID" ${{ matrix.extra }} --out result.json
+      - run: |
+          python bench/summary.py result.json >> "$GITHUB_STEP_SUMMARY"
+          python bench/summary.py result.json
+      - if: failure()
+        run: tail -50 server.log
+
+  bitnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.11" }
+      - run: pip install -e .
+      - name: Build bitnet.cpp
+        run: |
+          git clone --recursive --depth 1 https://github.com/microsoft/BitNet.git
+          cd BitNet
+          pip install -r requirements.txt huggingface_hub
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('microsoft/BitNet-b1.58-2B-4T-gguf', local_dir='models/BitNet-b1.58-2B-4T')"
+          ls -la models/BitNet-b1.58-2B-4T
+          python setup_env.py -md models/BitNet-b1.58-2B-4T -q i2_s
+          ls build/bin
+      - name: Start server
+        run: |
+          BitNet/build/bin/llama-server -m BitNet/models/BitNet-b1.58-2B-4T/ggml-model-i2_s.gguf -c 2048 -t 4 --port 8081 > server.log 2>&1 &
+          echo "PID=$!" >> "$GITHUB_ENV"
+          for i in $(seq 1 120); do curl -sf http://127.0.0.1:8081/health && break; sleep 2; done
+      - name: Benchmark
+        run: python bench/llm_bench.py --url http://127.0.0.1:8081 --name bitnet-b1.58-2b-4t-i2_s --pid "$PID" --out result.json
+      - run: |
+          python bench/summary.py result.json >> "$GITHUB_STEP_SUMMARY"
+          python bench/summary.py result.json
+      - if: failure()
+        run: |
+          tail -80 server.log || true
+          ls -R BitNet/build/bin || true

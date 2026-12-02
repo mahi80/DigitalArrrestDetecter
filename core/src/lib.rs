@@ -8,26 +8,39 @@
 //! Build with `--features ffi` to expose a UniFFI API ([`Detector`], [`DetectorSession`],
 //! [`check_payment_ffi`]) for Kotlin and Swift.
 
+pub mod classifier;
 pub mod engine;
 pub mod rules;
 pub mod upi_guard;
 
 use std::sync::{Arc, LazyLock};
 
+pub use classifier::Classifier;
 pub use engine::{Assessment, CallSession, RiskLevel, SignalHit, StageFlag, normalize};
 pub use rules::{Rules, RulesError};
 pub use upi_guard::{Decision, GuardResult, PaymentContext, check_payment};
 
 static EMBEDDED: LazyLock<Arc<Rules>> = LazyLock::new(|| Arc::new(Rules::embedded()));
+static EMBEDDED_CLF: LazyLock<Arc<Classifier>> = LazyLock::new(|| Arc::new(Classifier::embedded()));
 
 /// Rules compiled into the binary.
 pub fn embedded_rules() -> Arc<Rules> {
     EMBEDDED.clone()
 }
 
-/// One-shot analysis of a full transcript with the embedded rules.
+/// Classifier compiled into the binary (~256 KB of int8 weights once loaded).
+pub fn embedded_classifier() -> Arc<Classifier> {
+    EMBEDDED_CLF.clone()
+}
+
+/// New session with the embedded rules and classifier.
+pub fn new_session() -> CallSession {
+    CallSession::new(embedded_rules()).with_classifier(Some(embedded_classifier()))
+}
+
+/// One-shot analysis of a full transcript with the embedded rules and classifier.
 pub fn analyze(text: &str) -> Assessment {
-    CallSession::new(embedded_rules()).feed(text)
+    new_session().feed(text)
 }
 
 // ---------------------------------------------------------------------------------- FFI
@@ -84,12 +97,16 @@ mod ffi {
         /// Start analysing a new call or chat thread.
         pub fn new_session(&self) -> Arc<DetectorSession> {
             Arc::new(DetectorSession {
-                inner: Mutex::new(CallSession::new(self.rules.clone())),
+                inner: Mutex::new(
+                    CallSession::new(self.rules.clone()).with_classifier(Some(embedded_classifier())),
+                ),
             })
         }
 
         pub fn analyze(&self, text: String) -> Assessment {
-            CallSession::new(self.rules.clone()).feed(&text)
+            CallSession::new(self.rules.clone())
+                .with_classifier(Some(embedded_classifier()))
+                .feed(&text)
         }
     }
 

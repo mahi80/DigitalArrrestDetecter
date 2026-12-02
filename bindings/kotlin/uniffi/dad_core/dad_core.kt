@@ -1849,7 +1849,11 @@ data class Assessment (
      * fire the full-screen warning / notification so the user is not spammed.
      */
     var `shouldAlert`: kotlin.Boolean, 
-    var `chunksSeen`: kotlin.UInt
+    var `chunksSeen`: kotlin.UInt, 
+    /**
+     * Classifier view: mean of the top-k chunk scam probabilities (None without a model).
+     */
+    var `mlProb`: kotlin.Double?
 ) {
     
     companion object
@@ -1870,6 +1874,7 @@ public object FfiConverterTypeAssessment: FfiConverterRustBuffer<Assessment> {
             FfiConverterString.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterUInt.read(buf),
+            FfiConverterOptionalDouble.read(buf),
         )
     }
 
@@ -1882,7 +1887,8 @@ public object FfiConverterTypeAssessment: FfiConverterRustBuffer<Assessment> {
             FfiConverterString.allocationSize(value.`adviceEn`) +
             FfiConverterString.allocationSize(value.`adviceHi`) +
             FfiConverterBoolean.allocationSize(value.`shouldAlert`) +
-            FfiConverterUInt.allocationSize(value.`chunksSeen`)
+            FfiConverterUInt.allocationSize(value.`chunksSeen`) +
+            FfiConverterOptionalDouble.allocationSize(value.`mlProb`)
     )
 
     override fun write(value: Assessment, buf: ByteBuffer) {
@@ -1895,6 +1901,7 @@ public object FfiConverterTypeAssessment: FfiConverterRustBuffer<Assessment> {
             FfiConverterString.write(value.`adviceHi`, buf)
             FfiConverterBoolean.write(value.`shouldAlert`, buf)
             FfiConverterUInt.write(value.`chunksSeen`, buf)
+            FfiConverterOptionalDouble.write(value.`mlProb`, buf)
     }
 }
 

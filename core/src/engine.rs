@@ -7,6 +7,7 @@ use std::sync::Arc;
 use serde::Serialize;
 use unicode_normalization::UnicodeNormalization;
 
+use crate::classifier::Classifier;
 use crate::rules::Rules;
 
 /// Only the tail of the transcript is re-scanned on each chunk. Hits are sticky, so this
@@ -67,6 +68,8 @@ pub struct Assessment {
     /// fire the full-screen warning / notification so the user is not spammed.
     pub should_alert: bool,
     pub chunks_seen: u32,
+    /// Classifier view: mean of the top-k chunk scam probabilities (None without a model).
+    pub ml_prob: Option<f64>,
 }
 
 pub fn normalize(text: &str) -> String {
@@ -111,6 +114,7 @@ fn level_for(rules: &Rules, score: f64) -> RiskLevel {
 pub fn score_hits<'a>(
     rules: &Rules,
     hits: impl Iterator<Item = &'a SignalHit>,
+    ml_prob: Option<f64>,
 ) -> (f64, Vec<StageFlag>) {
     let sc = &rules.scoring;
     let mut per_stage: HashMap<&str, f64> = HashMap::new();
@@ -152,6 +156,11 @@ pub fn score_hits<'a>(
         let floor = sc.awareness_floor_per_hard * hard_count as f64;
         raw = (raw + awareness).max(raw.min(floor));
     }
+    if let Some(p) = ml_prob {
+        if p > sc.ml_threshold {
+            raw += sc.ml_weight * (p - sc.ml_threshold) / (1.0 - sc.ml_threshold);
+        }
+    }
     let raw = raw.max(0.0);
     (100.0 * (1.0 - (-raw / sc.curve_k).exp()), stages)
 }
@@ -164,6 +173,8 @@ pub struct CallSession {
     chunks: u32,
     alerted: Option<RiskLevel>,
     alert_threshold: RiskLevel,
+    classifier: Option<Arc<Classifier>>,
+    ml_top: Vec<f64>, // top-k chunk probabilities, descending (bounded memory)
 }
 
 impl CallSession {
@@ -175,6 +186,21 @@ impl CallSession {
             chunks: 0,
             alerted: None,
             alert_threshold: RiskLevel::High,
+            classifier: None,
+            ml_top: Vec::new(),
+        }
+    }
+
+    pub fn with_classifier(mut self, clf: Option<Arc<Classifier>>) -> Self {
+        self.classifier = clf;
+        self
+    }
+
+    fn ml_prob(&self) -> Option<f64> {
+        if self.ml_top.is_empty() {
+            None
+        } else {
+            Some(self.ml_top.iter().sum::<f64>() / self.ml_top.len() as f64)
         }
     }
 
@@ -191,6 +217,13 @@ impl CallSession {
             }
             self.text.push_str(&chunk);
             self.chunks += 1;
+            if let Some(clf) = &self.classifier {
+                let p = clf.prob(&chunk);
+                let k = self.rules.scoring.ml_top_k.max(1);
+                let pos = self.ml_top.partition_point(|&x| x >= p);
+                self.ml_top.insert(pos, p);
+                self.ml_top.truncate(k);
+            }
         }
         // Keep only the last SCAN_WINDOW_CHARS characters (char-boundary safe).
         let n_chars = self.text.chars().count();
@@ -237,7 +270,8 @@ impl CallSession {
             new_hits.push(hit);
         }
 
-        let (score, stages) = score_hits(&self.rules, self.hits.iter());
+        let ml_prob = self.ml_prob();
+        let (score, stages) = score_hits(&self.rules, self.hits.iter(), ml_prob);
         let level = level_for(&self.rules, score);
         let should_alert = level >= self.alert_threshold && self.alerted.is_none_or(|a| level > a);
         if should_alert {
@@ -254,6 +288,7 @@ impl CallSession {
             advice_hi: advice.map(|a| a.hi.clone()).unwrap_or_default(),
             should_alert,
             chunks_seen: self.chunks,
+            ml_prob: ml_prob.map(|p| (p * 10_000.0).round() / 10_000.0),
         }
     }
 
@@ -262,5 +297,6 @@ impl CallSession {
         self.hits.clear();
         self.chunks = 0;
         self.alerted = None;
+        self.ml_top.clear();
     }
 }

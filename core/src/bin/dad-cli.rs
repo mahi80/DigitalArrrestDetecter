@@ -7,7 +7,7 @@
 
 use std::io::{self, BufRead, Read, Write};
 
-use dad_core::{CallSession, PaymentContext, check_payment, embedded_rules};
+use dad_core::{PaymentContext, check_payment, new_session};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -29,7 +29,7 @@ fn main() {
     }
 
     let summary = args.iter().any(|a| a == "--summary");
-    let mut session = CallSession::new(embedded_rules());
+    let mut session = new_session();
     let mut last = None;
     for line in io::stdin().lock().lines() {
         let line = line.expect("read stdin");

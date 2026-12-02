@@ -54,7 +54,10 @@
       "caution": 25,
       "high": 50,
       "critical": 75
-    }
+    },
+    "ml_weight": 6.0,
+    "ml_top_k": 2,
+    "ml_threshold": 0.5
   },
   "advice": {
     "safe": {

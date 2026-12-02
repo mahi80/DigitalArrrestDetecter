@@ -31,6 +31,17 @@ for text in samples["benign"]:
     expected["single"].append({"text": text, "score": a.score, "level": a.level.value,
                                "hit_ids": sorted(h.id for h in a.hits)})
 
+# Classifier probabilities on the held-out eval set (checks Rust feature hashing + maths).
+from dadetector.classifier import default_classifier  # noqa: E402
+from dadetector.engine import normalize  # noqa: E402
+
+clf = default_classifier()
+eval_path = RULES_PATH.parents[1] / "data" / "eval.jsonl"
+expected["classifier"] = [
+    {"text": r["text"], "prob": round(clf.prob(normalize(r["text"])), 6)}
+    for r in (json.loads(l) for l in eval_path.read_text(encoding="utf-8").splitlines() if l.strip())
+]
+
 out = RULES_PATH.parent / "expected.json"
 out.write_text(json.dumps(expected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(f"wrote {out}")
