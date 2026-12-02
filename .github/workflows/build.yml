@@ -1,0 +1,72 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - name: Test core (parity with Python)
+        working-directory: core
+        run: cargo test
+      - name: Bindings are up to date
+        run: ./scripts/build_bindings.sh && git diff --exit-code bindings/
+      - name: Release size
+        working-directory: core
+        run: |
+          cargo build --release --features ffi
+          ls -la target/release/libdad_core.so
+
+  android:
+    needs: rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+      - name: Build Rust core for Android (arm64, armv7, x86_64)
+        working-directory: core
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o ../android/app/src/main/jniLibs build --release --features ffi
+          find ../android/app/src/main/jniLibs -name '*.so' -exec ls -la {} \;
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Build APKs
+        run: gradle -p android --no-daemon assembleDebug assembleRelease
+      - name: APK sizes
+        run: find android/app/build/outputs/apk -name '*.apk' -exec ls -la {} \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digital-arrest-guard-apks
+          path: android/app/build/outputs/apk/**/*.apk

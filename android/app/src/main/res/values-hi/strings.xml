@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">डिजिटल अरेस्ट गार्ड</string>
+    <string name="listener_label">डिजिटल अरेस्ट गार्ड – कॉल निगरानी</string>
+    <string name="accessibility_label">डिजिटल अरेस्ट गार्ड – भुगतान सुरक्षा</string>
+    <string name="accessibility_description">\"डिजिटल अरेस्ट\" धोखाधड़ी से बचाता है। संदिग्ध कॉल (अनजान नंबर, लंबी वीडियो कॉल, स्क्रीन शेयर) के दौरान बैंक या UPI ऐप खुलने पर भुगतान से पहले चेतावनी दिखाता है। यह सिर्फ़ देखता है कि कौन सा ऐप खुला है, स्क्रीन की सामग्री नहीं, और कोई जानकारी फ़ोन से बाहर नहीं जाती।</string>
+</resources>

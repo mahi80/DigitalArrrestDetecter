@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Digital Arrest Guard</string>
+    <string name="listener_label">Digital Arrest Guard – call watch</string>
+    <string name="accessibility_label">Digital Arrest Guard – payment shield</string>
+    <string name="accessibility_description">Protects you from \"digital arrest\" scams. When a bank or UPI app opens during a suspicious call (unknown caller, long video call, screen sharing), it shows a warning before you pay. It only sees which app is open, never what is on the screen, and nothing leaves your phone.</string>
+</resources>
